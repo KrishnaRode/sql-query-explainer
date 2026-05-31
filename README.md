@@ -95,6 +95,28 @@ app.config.ts                # product identity, default model, limits
 
 ---
 
+## Minimum system requirements
+
+The app itself is featherweight — the real demand comes from running the model locally
+via Ollama, which is **RAM-bound**. Numbers below are for the default `qwen2.5-coder`
+(7B, ~4.7 GB download).
+
+| Resource | Minimum                      | Recommended                  |
+| -------- | ---------------------------- | ---------------------------- |
+| OS       | macOS 12+, Windows 10+, or modern Linux | Apple Silicon / recent x86-64 |
+| RAM      | **8 GB**                     | **16 GB+**                   |
+| Disk     | ~6 GB free (model + deps)    | 10 GB+ free                  |
+| CPU/GPU  | Any modern 64-bit CPU (CPU-only works) | GPU or Apple Silicon for fast responses |
+
+**Notes**
+
+- **RAM is the bottleneck.** On 8 GB, close other heavy apps; a 7B model leaves little headroom.
+- **No GPU needed** — Ollama runs CPU-only, just slower. Apple Silicon (M-series) is excellent out of the box.
+- **Low on RAM or want speed?** Use a smaller model: `MODEL=llama3.2:3b ./run.sh` (~2 GB, runs comfortably on 8 GB). Trade-off: shorter, less detailed explanations.
+- **First run is the slow one** — the model download and initial load dominate; later runs are much faster.
+
+---
+
 ## Quick start (recommended)
 
 One command does everything. The launcher runs these steps in order:
