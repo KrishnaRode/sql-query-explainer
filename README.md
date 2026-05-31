@@ -12,12 +12,33 @@ Part of the **Free AI. Real Problems. Every Sunday.** series, built from the
 ## Features
 
 - 🧠 Plain-English explanations written like a senior engineer teaching a junior one
-- 🗂️ Structured output: Executive Summary · Step-by-step · Business Interpretation · Observations · Complexity badge
-- ⚡ One screen, no clutter — the explanation **is** the product
+- 🗂️ Rich structured output: Executive Summary · **logical execution order, step by step** · Business Interpretation · Observations · Complexity badge
+- 🎞️ **Comic-style execution view** — the query's run order animated, frame by frame
+- 🛠️ **Improvements & fixes** (performance / syntax / semantic) with a **one-click "use this query"** that drops the optimized SQL back into the editor
+- ⏳ **Staged loading UX** — live progress stages + timer so the local wait never feels frozen
+- ✍️ **Character limit (5,000)** with a live counter that turns red at 90%
+- 🤨 **Witty non-SQL guard** — paste prose or another language's code and get a friendly nudge instead of a wasted model call
 - 🔒 100% local: your queries never leave your machine
 - 🎛️ Robust error handling (Ollama offline, model missing, timeouts, malformed responses)
 - 🌙 Premium dark UI (Next.js App Router + TypeScript + Tailwind v4)
 - 🚀 One-command launcher for macOS, Linux, and Windows
+
+---
+
+## Tech stack
+
+| Layer        | Choice                                   | Version     |
+| ------------ | ---------------------------------------- | ----------- |
+| Framework    | Next.js (App Router)                     | `^15.5.18`  |
+| UI library   | React                                    | `19.0.0`    |
+| Language     | TypeScript                               | `5.7.3`     |
+| Styling      | Tailwind CSS v4 (`@tailwindcss/postcss`) | `^4.3.0`    |
+| AI runtime   | Ollama (local HTTP API)                  | —           |
+| Animations   | Hand-rolled CSS keyframes (no library)   | —           |
+
+No runtime dependencies beyond `next` / `react` / `react-dom` — no component library, no
+state manager, no HTTP client. All UI polish is plain CSS + React, and every animation
+respects `prefers-reduced-motion`.
 
 ---
 
@@ -47,10 +68,22 @@ app/
   api/explain-sql/route.ts   # POST endpoint → Ollama
   layout.tsx  page.tsx  globals.css
 components/
-  SqlEditor.tsx  ExplainButton.tsx  ExplanationView.tsx  LoadingState.tsx  ErrorMessage.tsx
+  SqlEditor.tsx              # editor + character counter
+  ExplainButton.tsx
+  ExplanationView.tsx        # composes all result sections
+  ExecutionSteps.tsx         # logical execution order, step by step
+  ExecutionComic.tsx         # animated comic-strip execution view
+  ImprovementsView.tsx       # fixes + "use this query" button
+  LoadingState.tsx           # staged progress loader
+  ErrorMessage.tsx
+  NonSqlAlert.tsx            # witty non-SQL input guard modal
 lib/
-  ollama.ts  prompts.ts  types.ts  sampleQuery.ts
-app.config.ts                # product identity + default model
+  ollama.ts                  # Ollama client: limits, retries, JSON coercion
+  prompts.ts                 # the explanation prompt
+  sqlGuard.ts                # client-side "is this even SQL?" classifier
+  types.ts                   # end-to-end shared types
+  sampleQuery.ts
+app.config.ts                # product identity, default model, limits
 ```
 
 ---
@@ -64,7 +97,16 @@ app.config.ts                # product identity + default model
 
 ## Quick start (recommended)
 
-The launcher checks your tools, starts Ollama, pulls the model, installs deps, and runs the app.
+One command does everything. The launcher runs these steps in order:
+
+1. Checks **Node.js** is installed (else points you to nodejs.org)
+2. Checks **Ollama** is installed (else points you to ollama.com/download)
+3. Starts the Ollama server (`ollama serve`) if it isn't already running
+4. **Pulls the model** if it's missing (first run only — can take a few minutes)
+5. Runs `npm install` if `node_modules` is absent
+6. Starts the dev server on **<http://localhost:3000>**
+
+> The launcher does **not** open your browser automatically — open the URL yourself once it says the app is starting.
 
 **macOS / Linux**
 
@@ -72,10 +114,36 @@ The launcher checks your tools, starts Ollama, pulls the model, installs deps, a
 ./run.sh
 ```
 
+If you get a permission error, make it executable first:
+
+```bash
+chmod +x run.sh && ./run.sh
+```
+
 **Windows**
+
+Double-click `run.bat` in Explorer, or from a terminal (Command Prompt or PowerShell) in the project folder:
 
 ```bat
 run.bat
+```
+
+To use a different model for the run, set `MODEL` first:
+
+```bat
+REM Command Prompt
+set MODEL=llama3.2:3b && run.bat
+```
+
+```powershell
+# PowerShell
+$env:MODEL="llama3.2:3b"; .\run.bat
+```
+
+On macOS / Linux the equivalent is:
+
+```bash
+MODEL=llama3.2:3b ./run.sh
 ```
 
 Then open <http://localhost:3000>.
@@ -110,6 +178,19 @@ Open <http://localhost:3000>.
 | `OLLAMA_HOST`       | `http://localhost:11434` | Where the Ollama server listens    |
 | `OLLAMA_TIMEOUT_MS` | `90000`                  | Per-request timeout (ms)           |
 | `MODEL`             | from `app.config.ts`     | Model the launcher pulls/uses      |
+
+### Limits & behavior
+
+| Setting                | Value                  | Where                         | Notes                                                        |
+| ---------------------- | ---------------------- | ----------------------------- | ------------------------------------------------------------ |
+| Default model          | `qwen2.5-coder`        | `app.config.ts` `defaultModel`| Any installed model works                                    |
+| Max query length       | `5,000` chars          | `app.config.ts` `maxQueryChars`| Counter turns red at 90% (4,500)                            |
+| Request timeout        | `90s`                  | `lib/ollama.ts` (`OLLAMA_TIMEOUT_MS`) | Aborts and returns a `TIMEOUT` error                  |
+| Retries                | `1`                    | `lib/ollama.ts`               | Retries transient/parse errors only — never config errors    |
+| Sampling temperature   | `0.2`                  | `lib/ollama.ts`               | Low, for consistent structured JSON                          |
+| Output token cap       | none                   | —                             | Bounded only by the model's context window                   |
+| Streaming              | off                    | `lib/ollama.ts`               | `stream:false, format:"json"` — one structured response      |
+| Input guard            | client-side            | `lib/sqlGuard.ts`             | Blocks non-SQL before it reaches the model                   |
 
 ---
 
