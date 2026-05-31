@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+/* ─── Design tokens ─────────────────────────────────────────── */
+@theme {
+  --color-bg: #05060a;
+  --color-bg-soft: #0a0c14;
+  --color-panel: #0e1119;
+  --color-panel-hover: #141826;
+  --color-border: #1c2333;
+  --color-border-soft: #161b28;
+  --color-text: #e8ebf2;
+  --color-text-muted: #9aa3b5;
+  --color-text-faint: #5d6678;
+  --color-accent: #6d8bff;
+  --color-accent-soft: #3d57c9;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Fira Code",
+    "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+/* ─── Base ──────────────────────────────────────────────────── */
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  min-height: 100vh;
+}
+
+/* Calm radial glow behind the content — navy, never neon. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60rem 40rem at 50% -10%, rgba(61, 87, 201, 0.18), transparent 70%),
+    radial-gradient(40rem 30rem at 85% 10%, rgba(40, 50, 90, 0.14), transparent 65%);
+  pointer-events: none;
+}
+
+::selection {
+  background: rgba(109, 139, 255, 0.28);
+}
+
+/* Subtle, premium scrollbars. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 9999px;
+}
+
+/* ─── Motion ────────────────────────────────────────────────── */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-soft {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-rise {
+  animation: rise 0.4s ease-out both;
+}
+
+/* Subtle comic-book halftone texture for the execution panels. */
+.comic-halftone {
+  background-image: radial-gradient(
+    rgba(109, 139, 255, 0.07) 1px,
+    transparent 1.4px
+  );
+  background-size: 9px 9px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
